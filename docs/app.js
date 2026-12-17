@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {build} from './scene.js?v=7';
-import {rainfall} from './rain.js';
+import {rainfall} from './rain.js?v=8';
 import {soundtrack} from './soundtrack.js';
 
 const $=q=>document.querySelector(q);

@@ -44,8 +44,8 @@ export function rainfall(renderer,camera){
       if(sx<x-40 || sx>x+w+40 || sy<y-40 || sy>y+h+40)continue;
       const length=.105*speed;
       point.addScaledVector(drift,-length);
-      ctx.globalAlpha=(.16+.10*drops[i+3])*(1-r2/144)*Math.min(1,depth-2);
-      ctx.lineWidth=Math.min(1.65,Math.max(.7,fy*.004/depth));
+      ctx.globalAlpha=(.22+.12*drops[i+3])*(1-r2/144)*Math.min(1,depth-2);
+      ctx.lineWidth=Math.min(1.65,Math.max(.85,fy*.004/depth));
       ctx.beginPath();
       ctx.moveTo(sx,sy);
       ctx.lineTo(cx-fx*point.x/point.z,cy+fy*point.y/point.z);
