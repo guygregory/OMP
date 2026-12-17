@@ -2,6 +2,16 @@
 
 An independent architectural visualisation of Microsoft Ireland’s campus in Leopardstown, Dublin.
 
+## Interactive campus
+
+The [Three.js viewer](docs/) runs as a static site. In **Settings → Pages**, select **Deploy from a branch**, choose **main** and **/docs**, then save. The default site address is [guygregory.github.io/OMP/](https://guygregory.github.io/OMP/). Visitors can download the browser assets, including the optimized 3D geometry. The editable Blender project sits outside the published folder.
+
+To run locally, use `python3 -m http.server 8080 --directory docs` from the repository root and visit [localhost:8080](http://localhost:8080/). The viewer bundles Three.js r180 and its assets. No build step or external service is required.
+
+Drag to orbit, scroll or pinch to zoom, and right-drag or use two fingers to pan. Select a thumbnail or use keys 1–6 to change viewpoints. Home resets the camera. The viewer includes two lighting presets, an automatic orbit and PNG snapshots. If WebGL 2 is unavailable, the six viewpoints open as still images.
+
+The web scene uses compressed geometry derived from the Blender model, simplified reflective materials and instanced plant images rendered from its botanical meshes. Editing the Blender file does not automatically update the website.
+
 ## Open the Blender project
 
 The [editable project](OneMicrosoftPlace/) includes the scene, materials, vegetation, lighting, cameras, audio and finishing scripts. For a standalone copy, [download the Blender ZIP](https://github.com/guygregory/OMP/releases/download/v1.0.0/One_Microsoft_Place_Blender.zip) and extract the entire folder.
