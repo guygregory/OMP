@@ -18,7 +18,7 @@ const views=[
   ['east','East wing',[168,22,32],[30,8,9],39],
   ['garden','Woodland',[87,-96,8],[32,-22,11],40]
 ];
-let active=0,viewer;
+let active=0,viewer,viewSelected=false;
 for(const [i,[key,label]] of views.entries()){
   const b=document.createElement('button');
   b.innerHTML='<img src="./assets/'+key+'.webp" alt=""><span>'+label+'</span>';
@@ -28,6 +28,7 @@ for(const [i,[key,label]] of views.entries()){
   nav.appendChild(b);
 }
 function choose(i){
+  viewSelected=true;
   active=i;
   [...nav.children].forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
   const el=nav.children[i];
@@ -167,18 +168,17 @@ async function start(){
   let flight=null, orbit=false, raf=0, previous=0, busy=false, idleTimer, resized=true;
   let lastQuality=null, fov=44;
   const cinema=$('#cinematic');
-  let track=null,film=null;
-  fetch('./assets/cameras.json').then(response=>{
+  let film=null;
+  const cameraData=fetch('./assets/cameras.json').then(response=>{
     if(!response.ok)throw new Error('Camera data unavailable');
     return response.json();
-  }).then(data=>{
-    track=data;
-    cinema.disabled=false;
   }).catch(error=>{
     console.warn(error);
     cinema.hidden=true;
+    return null;
   });
-  const site=await build(renderer);
+  const [site,track]=await Promise.all([build(renderer),cameraData]);
+  cinema.disabled=!track;
   const target=controls.target, position=camera.position;
   const temp=new T.Vector3(), polar=new T.Spherical();
   const polarNow=()=>new T.Spherical().setFromVector3(position.clone().sub(target));
@@ -315,7 +315,7 @@ async function start(){
     pause();hideTip();
     travel({target:vec([5,6,10]),polar:new T.Spherical(180,1.09,0),fov:42},1200,18);
   };
-  cinema.onclick=()=>{
+  function toggleCinematic(){
     if(!track)return;
     if(!film){
       pause();flight=null;
@@ -327,7 +327,8 @@ async function start(){
       autoUI('quiet');hideTip();
     }
     cinemaButton();ask();
-  };
+  }
+  cinema.onclick=toggleCinematic;
   $('#auto').onclick=()=>{
     if(orbit){flight=null;pause();ask();return;}
     pause();
@@ -364,7 +365,9 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!film)pause();});
   canvas.addEventListener('webglcontextlost',()=>{controls.dispose();pause();cancelAnimationFrame(raf);fallback();});
   const first=preset(active);fov=first.fov;target.copy(first.target);position.copy(vec(views[active][2]));
-  draw();
+  // A viewpoint picked while the scene was downloading takes priority.
+  if(track && !viewSelected && !$('#guide').open)toggleCinematic();
+  else draw();
   viewer={go,keys,pause};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     $('#loading').hidden=true;
