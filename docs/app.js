@@ -67,7 +67,7 @@ function menu(show){
 // Automatic hiding is temporary. The eye button locks the two-button layout
 // until it is pressed again, even if the pointer returns to the bottom edge.
 const panel=$('#viewer'), overlays=$('#overlays');
-const actions=$('.actions'), tools=$('.tools'), options=$('#options');
+const actions=$('.actions'), tools=$('.tools'), options=$('#options'), playback=$('.playback');
 function showUI(state){
   if(panel.dataset.ui===state)return;
   if(state!=='actions' && state!=='all')menu(false);
@@ -95,6 +95,7 @@ function followPointer(e){
   // Allow direct access to the controls above the reveal zone. Never
   // intercept a camera drag or reveal the whole interface on hover.
   if(!e.buttons){
+    if(over(playback,e))return showUI('all');
     if(over(actions,e)||(!options.hidden&&over(options,e)))return showUI('actions');
     if(over(tools,e))return showUI('tools');
   }
@@ -126,6 +127,29 @@ document.addEventListener('keydown',e=>{
 });
 if(navigator.maxTouchPoints)$('#zoomTip').textContent='Pinch to zoom';
 
+// Blender camera samples in Three.js axes, in metres and quaternion XYZW order.
+// Each shot owns its last sample so the edit always cuts rather than interpolating
+// across a camera change, including the wrap back to the first shot.
+const filmAspect=16/9;
+const nextPosition=new T.Vector3(), nextRotation=new T.Quaternion();
+function filmCamera(track,seconds,camera,target){
+  const frame=(seconds*track.fps)%track.length;
+  const shot=track.shots.find(s=>frame<s.start+s.frames.length);
+  const local=frame-shot.start, index=Math.floor(local), blend=local-index;
+  const a=shot.frames[index], b=shot.frames[index+1]??a;
+  camera.position.fromArray(a).lerp(nextPosition.fromArray(b),blend);
+  camera.quaternion.fromArray(a,3).normalize().slerp(nextRotation.fromArray(b,3).normalize(),blend);
+  target.set(0,0,-shot.focus).applyQuaternion(camera.quaternion).add(camera.position);
+  camera.aspect=filmAspect;
+  camera.fov=shot.fov;
+  camera.updateProjectionMatrix();
+  camera.projectionMatrix.elements[8]=shot.shift[0];
+  camera.projectionMatrix.elements[9]=shot.shift[1];
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  // Match the opening and closing fades of the original edit.
+  return T.MathUtils.smoothstep(frame,0,12)*(1-T.MathUtils.smoothstep(frame,1037,1078));
+}
+
 async function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   const gl=renderer.getContext();
@@ -142,6 +166,18 @@ async function start(){
   controls.enabled=false;
   let flight=null, orbit=false, raf=0, previous=0, busy=false, idleTimer, resized=true;
   let lastQuality=null, fov=44;
+  const cinema=$('#cinematic');
+  let track=null,film=null;
+  fetch('./assets/cameras.json').then(response=>{
+    if(!response.ok)throw new Error('Camera data unavailable');
+    return response.json();
+  }).then(data=>{
+    track=data;
+    cinema.disabled=false;
+  }).catch(error=>{
+    console.warn(error);
+    cinema.hidden=true;
+  });
   const site=await build(renderer);
   const target=controls.target, position=camera.position;
   const temp=new T.Vector3(), polar=new T.Spherical();
@@ -175,10 +211,23 @@ async function start(){
       site.preview(moving);
       lastQuality=moving;resized=false;
     }
-    camera.aspect=innerWidth/innerHeight;
-    camera.fov=Math.min(92,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,Math.pow(1.48/camera.aspect,.64)))*180/Math.PI);
-    camera.updateProjectionMatrix();
-    constrain();
+    const w=canvas.width, h=canvas.height;
+    if(film){
+      // Preserve the full 16:9 composition and bypass the interactive camera's
+      // collision limits, which would raise the low arrival-court tracking shot.
+      const width=Math.min(w,h*filmAspect),height=width/filmAspect;
+      renderer.setViewport((w-width)/2,(h-height)/2,width,height);
+      const opacity=filmCamera(track,film.seconds,camera,target);
+      canvas.style.opacity=film.playing?opacity:1;
+      fov=camera.fov;
+    }else{
+      renderer.setViewport(0,0,w,h);
+      canvas.style.opacity='';
+      camera.aspect=innerWidth/innerHeight;
+      camera.fov=Math.min(92,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,Math.pow(1.48/camera.aspect,.64)))*180/Math.PI);
+      camera.updateProjectionMatrix();
+      constrain();
+    }
     $('#needle').style.transform='rotate('+(Math.atan2(position.x-target.x,position.z-target.z))+'rad)';
     renderer.render(site.scene,camera);
   }
@@ -186,7 +235,9 @@ async function start(){
   function tick(now){
     raf=0;
     const delta=Math.min(.3,(now-previous)/1000);previous=now;
-    if(flight){
+    if(film?.playing){
+      film.seconds=Math.max(0,now-film.start)/1000;
+    }else if(flight){
       const f=flight;
       const t=clamp((now-f.start)/f.duration,0,1);
       const u=t*t*(3-2*t);
@@ -201,11 +252,21 @@ async function start(){
       const p=polarNow();p.theta-=delta*.104;
       position.setFromSpherical(p).add(target);
     }
-    draw(Boolean(flight||orbit||busy));
-    if(flight||orbit)ask();
+    draw(Boolean(flight||orbit||busy||film?.playing));
+    if(flight||orbit||film?.playing)ask();
   }
   function hideTip(){ $('#tip').style.opacity=0; }
+  function cinemaButton(){
+    const playing=Boolean(film?.playing);
+    const label=playing?'Pause':film?'Resume':'Cinematic';
+    cinema.setAttribute('aria-pressed',String(playing));
+    cinema.title=film?label+' cinematic':'Cinematic';
+    cinema.setAttribute('aria-label',cinema.title);
+    icon('#cinematic',playing?'pause':film?'play':'film');
+    $('#cinematic span').textContent=label;
+  }
   function pause(){
+    if(film){film=null;cinemaButton();ask();}
     orbit=false;
     $('#auto').setAttribute('aria-pressed','false');
     icon('#auto','play');$('#auto span').textContent='Auto orbit';
@@ -254,8 +315,22 @@ async function start(){
     pause();hideTip();
     travel({target:vec([5,6,10]),polar:new T.Spherical(180,1.09,0),fov:42},1200,18);
   };
+  cinema.onclick=()=>{
+    if(!track)return;
+    if(!film){
+      pause();flight=null;
+      film={playing:false,seconds:0};
+    }
+    film.playing=!film.playing;
+    if(film.playing){
+      film.start=performance.now()-film.seconds*1000;
+      autoUI('quiet');hideTip();
+    }
+    cinemaButton();ask();
+  };
   $('#auto').onclick=()=>{
     if(orbit){flight=null;pause();ask();return;}
+    pause();
     autoUI('quiet');
     hideTip();orbit=true;$('#auto').setAttribute('aria-pressed','true');
     icon('#auto','pause');$('#auto span').textContent='Pause';
@@ -286,7 +361,7 @@ async function start(){
   controls.addEventListener('change',manual);
   controls.enabled=true;
   window.addEventListener('resize',()=>{resized=true;ask();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!film)pause();});
   canvas.addEventListener('webglcontextlost',()=>{controls.dispose();pause();cancelAnimationFrame(raf);fallback();});
   const first=preset(active);fov=first.fov;target.copy(first.target);position.copy(vec(views[active][2]));
   draw();

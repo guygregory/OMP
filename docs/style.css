@@ -55,8 +55,12 @@ nav button[aria-pressed=true] img{box-shadow:0 0 0 2px #172939,0 0 0 4px white;f
 #tip{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;font-size:14px;text-shadow:0 1px 3px #000,0 0 18px #131c2c;transition:opacity .4s}
 #tip svg{width:17px;height:18px}
 #tip i{width:3px;height:3px;border-radius:50%;background:white}
-#auto svg{width:16px}
-#auto[aria-pressed=true]{background:#fff;color:#152838}
+.playback{display:grid;gap:8px;pointer-events:auto}
+.playback button{justify-content:flex-start;min-width:132px}
+.playback svg{width:17px}
+.playback button[aria-pressed=true]{background:#fff;color:#152838}
+#cinematic:disabled{opacity:.55;cursor:progress}
+#viewer{background:#000}
 #photo{margin-left:auto}
 #loading,#fallback{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:13px 20px;display:flex;gap:12px;align-items:center;white-space:nowrap;border-radius:26px;font-size:15px}
 #loading i{width:17px;height:17px;border-radius:50%;border:2px solid #fff4;border-top-color:white;animation:rotate 1s linear infinite}
@@ -81,7 +85,8 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
   nav button:hover{transform:translateY(-3px)}
 }
 @media(max-width:930px){
-  #auto{padding:0}#auto span{display:none}
+  .playback button{padding:0;min-width:var(--button);justify-content:center}
+  .playback button span{display:none}
   .identity{gap:12px}.identity img{width:35px;height:35px}
 }
 @media(max-width:740px),(max-height:540px){
@@ -97,7 +102,7 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
   nav img{width:81px;border-radius:7px}
   nav::-webkit-scrollbar{display:none}
   #tip{font-size:13px;margin:0 0 13px;gap:6px}#tip svg{display:none}
-  #auto,#photo{position:absolute;bottom:89px;z-index:1}
+  .playback,#photo{position:absolute;bottom:89px;z-index:1}
   #photo{right:0}
   .tools{top:46%}
   #fallback{bottom:calc(var(--bottom) + 79px)}
@@ -113,7 +118,7 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
   :root{--button:35px;--space:13px;--bottom:6px}
   nav img{width:64px}nav button{font-size:11px;gap:5px}
   nav{gap:12px}
-  #tip{display:none}#photo,#auto{bottom:16px}
+  #tip{display:none}#photo{bottom:16px}.playback{bottom:4px;gap:5px}
   .bookmarks{max-width:calc(100vw - 120px)}
   .compass{width:40px;height:40px}#needle svg{height:22px}#needle b{font-size:8px}
   .tools{top:49%;gap:5px}.tools button{background:#11243880}

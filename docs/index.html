@@ -7,7 +7,7 @@
   <meta name="description" content="Explore an independent, interactive 3D model of One Microsoft Place in Leopardstown, Dublin.">
   <title>One Microsoft Place • Campus explorer</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="loading">
@@ -25,6 +25,7 @@
   <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.6 8.6 0 1 1 1.4 7M4 4v6h6"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5Z" fill="currentColor"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
   <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -55,7 +56,10 @@
   <div id="loading" role="status"><i></i>Loading 3D model</div>
   <div id="fallback" hidden>Photo views · 3D unavailable <button id="retry">Retry</button></div>
   <footer>
-    <button class="glass pill live" id="auto" aria-label="Auto orbit" aria-pressed="false"><svg><use href="#play"/></svg><span>Auto orbit</span></button>
+    <div class="playback live">
+      <button class="glass pill" id="cinematic" aria-label="Cinematic" title="Cinematic" aria-pressed="false" disabled><svg><use href="#film"/></svg><span>Cinematic</span></button>
+      <button class="glass pill" id="auto" aria-label="Auto orbit" title="Auto orbit" aria-pressed="false"><svg><use href="#play"/></svg><span>Auto orbit</span></button>
+    </div>
     <div class="bookmarks">
       <div id="tip" class="live"><svg><use href="#mouse"/></svg><span>Drag to orbit</span><i></i><span id="zoomTip">Scroll to zoom</span></div>
       <nav aria-label="Camera views"></nav>
@@ -69,11 +73,12 @@
   <h2 id="heading">One Microsoft Place</h2>
   <p>An independent architectural study of Microsoft Ireland’s campus in Leopardstown, Dublin, built in Blender and adapted for Three.js. Dimensions, planting and nearby buildings are approximate.</p>
   <h3>Explore the campus</h3>
+  <p>Cinematic loops the film’s eight camera moves every 45 seconds. Select Pause to hold a view, Resume to continue, or drag to take control.</p>
   <p>Move the pointer or tap in the bottom quarter to reveal the controls. The eye button keeps only the eye and fullscreen buttons visible. Select it again to restore the controls.</p>
   <dl><dt>Orbit</dt><dd>Drag or use the arrow keys</dd><dt>Zoom</dt><dd>Scroll, pinch or press + / −</dd><dt>Move</dt><dd>Right-drag or drag with two fingers</dd><dt>Change view</dt><dd>Select a thumbnail or use keys 1–6</dd><dt>Reset</dt><dd>Press Home</dd></dl>
   <p>Use the compass to face north, change the sun from the lighting menu or save the current view with the camera button.</p>
   <div class="links"><a href="./credits.txt" target="_blank" rel="noopener">Sources &amp; credits ↗</a><a href="./vendor/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js ↗</a></div>
   <small>Map data © OpenStreetMap contributors. Microsoft and its logo are trademarks of the Microsoft group of companies. This independent visualisation is unaffiliated with Microsoft.</small>
 </dialog>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body></html>
