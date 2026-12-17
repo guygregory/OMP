@@ -12,8 +12,8 @@ canvas:active{cursor:grabbing}
 #poster{object-fit:cover;pointer-events:none;transition:opacity .55s}
 body.ready #poster{opacity:0}
 .edges{pointer-events:none;background:linear-gradient(to bottom,rgba(8,21,38,.51),transparent 22%),linear-gradient(to top,rgba(4,13,22,.80),rgba(4,14,24,.46) 11%,transparent 29%)}
-button{color:inherit;font:inherit;border:0;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;gap:9px;min-width:var(--button);height:var(--button);border-radius:50%;padding:0;transition:background .22s,box-shadow .22s,transform .2s}
-button:active{transform:scale(.94)}
+button,:where(#github){color:inherit;font:inherit;border:0;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;gap:9px;min-width:var(--button);height:var(--button);border-radius:50%;padding:0;transition:background .22s,box-shadow .22s,transform .2s}
+button:active,#github:active{transform:scale(.94)}
 button:focus-visible, a:focus-visible{outline:3px solid #6ccfff;outline-offset:3px}
 svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .defs{position:absolute;width:0;height:0}
@@ -76,10 +76,10 @@ dialog h3{margin-top:22px;font-size:17px}
 dl{display:grid;grid-template-columns:30% auto;row-gap:5px;font-size:14px;margin:9px 0 16px}
 dt{font-weight:bold;color:#182f44}dd{margin:0}
 .links{display:flex;gap:22px;font-weight:700;margin:17px 0;font-size:14px}
-a{color:#075b9c;text-underline-offset:3px}
+.links a{color:#075b9c;text-underline-offset:3px}
 small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;font-size:12px;line-height:1.45}
 @media (hover:hover){
-  button.glass:hover,#options button:hover{background:#16304ceb}
+  #github:hover,button.glass:hover,#options button:hover{background:#16304ceb}
   .zooms button:hover{background:#192c49bb}
   nav button:hover img{filter:brightness(1.13)}
   nav button:hover{transform:translateY(-3px)}
@@ -113,7 +113,6 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
   header{gap:5px}.actions{gap:5px}
   dialog{padding:22px}
 }
-@media(max-width:350px){.identity img{display:none}h1{font-size:15px}}
 @media(max-height:540px) and (orientation:landscape){
   :root{--button:35px;--space:13px;--bottom:6px}
   nav img{width:64px}nav button{font-size:11px;gap:5px}
@@ -132,18 +131,25 @@ body{height:100dvh}
 #viewer[data-ui]:not([data-ui="all"]) :is(.edges,.identity,footer,#fallback),
 #viewer:is([data-ui="quiet"],[data-ui="tools"]) .actions,
 #viewer:is([data-ui="quiet"],[data-ui="actions"],[data-ui="minimal"]) .tools,
-#viewer[data-ui="minimal"] :is(#lighting,#about,#loading){
+#viewer[data-ui="minimal"] :is(#lighting,#about,#github,#loading){
   visibility:hidden;
 }
 #viewer[data-ui="minimal"] .actions{pointer-events:none}
 #viewer[data-ui="minimal"] :is(#overlays,#full){pointer-events:auto}
 #guide h3+p{margin-top:8px}
-@media(max-width:425px){
+@media(max-width:475px){
+  .identity{gap:7px}.identity img{width:24px;height:24px}
+  h1{font-size:16px}
+  header{gap:5px}
   .actions{gap:4px}
-  .actions>button,#mode{min-width:34px;height:34px}
+  .actions>button,#github,#mode{min-width:34px;height:34px}
 }
+@media(max-width:389px){.identity img{display:none}}
 @media(max-width:374px){
-  .identity img{display:none}
   h1{font-size:15px}
   .identity p{font-size:11px}
+}
+@media(max-width:355px){
+  .identity p{display:none}
+  h1{font-size:14px}
 }

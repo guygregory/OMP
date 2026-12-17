@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {build} from './scene.js';
+import {build} from './scene.js?v=7';
+import {rainfall} from './rain.js';
 import {soundtrack} from './soundtrack.js';
 
 const $=q=>document.querySelector(q);
@@ -169,7 +170,7 @@ async function start(){
   let flight=null, orbit=false, raf=0, previous=0, busy=false, idleTimer, resized=true;
   let lastQuality=null, fov=44;
   const cinema=$('#cinematic');
-  let film=null;
+  let film=null, rain=null;
   const cameraData=fetch('./assets/cameras.json').then(response=>{
     if(!response.ok)throw new Error('Camera data unavailable');
     return response.json();
@@ -232,6 +233,7 @@ async function start(){
     }
     $('#needle').style.transform='rotate('+(Math.atan2(position.x-target.x,position.z-target.z))+'rad)';
     renderer.render(site.scene,camera);
+    rain?.sync(motion() && (!film || film.playing),fast);
   }
   function ask(){if(!raf)raf=requestAnimationFrame(tick);}
   function tick(now){
@@ -344,17 +346,21 @@ async function start(){
   for(const btn of document.querySelectorAll('[data-light]'))btn.onclick=()=>{
     menu(false);
     if(btn.getAttribute('aria-pressed')==='true')return;
-    const warm=btn.dataset.light==='1';
-    icon('#mode',warm?'sunset':'sun');
+    const mode=btn.dataset.light;
+    $('#mode use').setAttribute('href',btn.querySelector('use').getAttribute('href'));
     $('#mode span').textContent=btn.textContent;
+    $('#mode').setAttribute('aria-label','Lighting and weather, '+btn.textContent);
     for(const el of document.querySelectorAll('[data-light]'))el.setAttribute('aria-pressed',String(el===btn));
     site.preview(false);lastQuality=null;
-    site.light(warm);
+    rain?.dispose();
+    rain=mode==='rain'?rainfall(renderer,camera):null;
+    site.light(mode);
     ask();
   };
   $('#photo').onclick=()=>{
     draw();
-    canvas.toBlob(blob=>{
+    const image=rain?rain.snapshot():canvas;
+    image.toBlob(blob=>{
       if(!blob)return;
       const link=document.createElement('a');link.href=URL.createObjectURL(blob);
       link.download='One-Microsoft-Place-'+views[active][0]+'.png';
@@ -369,7 +375,7 @@ async function start(){
   controls.enabled=true;
   window.addEventListener('resize',()=>{resized=true;ask();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!film)pause();});
-  canvas.addEventListener('webglcontextlost',()=>{controls.dispose();pause();cancelAnimationFrame(raf);fallback();});
+  canvas.addEventListener('webglcontextlost',()=>{rain?.dispose();controls.dispose();pause();cancelAnimationFrame(raf);fallback();});
   const first=preset(active);fov=first.fov;target.copy(first.target);position.copy(vec(views[active][2]));
   // A viewpoint picked while the scene was downloading takes priority.
   if(track && !viewSelected && !$('#guide').open)toggleCinematic();

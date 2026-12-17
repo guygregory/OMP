@@ -46,17 +46,34 @@ const common=`
   uniform float dusk;
   uniform float texel;
   varying vec3 world;
-  vec3 horizon(){return mix(vec3(.81,.877,.914),vec3(.99,.744,.526),dusk);}
+  vec3 horizon(){
+    #ifdef RAIN
+      return vec3(.68,.74,.79);
+    #else
+      return mix(vec3(.81,.877,.914),vec3(.99,.744,.526),dusk);
+    #endif
+  }
   vec3 heavens(vec3 dir){
     float angle=atan(dir.z,dir.x)*.15915494;
     float height=asin(clamp(dir.y,0.,1.))*.63662;
     vec3 col=texture2D(sky,vec2(angle+.245,height*.94+.021)).rgb;
+    #ifdef RAIN
+    // Layer cloud detail from two parts of the panorama over a grey sky.
+    float clouds=texture2D(sky,vec2(.61-angle,height*.68+.13)).r;
+    col=mix(vec3(.32,.39,.47),vec3(.75,.80,.83),.65*col.r+.35*clouds);
+    return mix(horizon(),col,smoothstep(-.04,.23,dir.y));
+    #else
     col=pow(col,vec3(.73))*vec3(1.05,1.08,1.07);
     col=mix(col,col*vec3(1.15,.84,.83)+vec3(.035,.005,.015),dusk);
     return mix(horizon(),col,smoothstep(-.032,.125,dir.y));
+    #endif
   }
   vec3 air(vec3 rgb,float distance){
+    #ifdef RAIN
+    float mist=1.-exp(-pow(distance*.00325,1.65));
+    #else
     float mist=1.-exp(-pow(distance*.00227,2.1));
+    #endif
     return mix(rgb,horizon(),max(mist,smoothstep(320.,468.,distance)));
   }
   float shadow(vec3 at,float bias){
@@ -95,11 +112,17 @@ const faceFragment=common+`
     vec3 towards=eye/dist;
     vec3 base=paint.rgb;
     vec2 flatUV=world.xz;
+    #ifdef RAIN
+    float sun=0.;
+    float skylight=.88+.16*n.y+.16*max(dot(n,vec3(-.75,.6,.28)),0.);
+    vec3 light=vec3(.71,.77,.84)*skylight;
+    #else
     float diffuse=max(dot(n,sunlight),0.);
     float sun=diffuse>0.?shadow(world+n*.046,.00007):0.;
     vec3 ambient=mix(vec3(.60,.685,.79),vec3(.54,.56,.67),dusk)*(.94+.105*n.y);
     vec3 direct=mix(vec3(.74,.70,.61),vec3(.92,.642,.363),dusk);
     vec3 light=sqrt(ambient*ambient+direct*direct*(1.64*diffuse*sun));
+    #endif
     if(tag==3) base*=mix(vec3(1.),detail(flatUV/6.,0.),.65);
     if(tag==4) {
       base*=mix(vec3(1.),detail(flatUV/5.,1.),.63);
@@ -112,6 +135,20 @@ const faceFragment=common+`
     if(tag==8) base*=mix(vec3(1.),detail(flatUV/5.,5.),.43);
     if(tag==10) base*=mix(vec3(1.),detail(vec2(world.x+world.z,world.y)/7.,7.),.14);
     vec3 color=base*light;
+    #ifdef RAIN
+    if(tag==4)color*=vec3(.66,.75,.80);
+    // Darken wet asphalt and paving. The sky reflection strengthens at
+    // grazing angles and breaks up with the grain of the surface.
+    if((tag==3 || tag==5 || tag==11) && n.y>.8){
+      vec3 grain=detail(flatUV/11.,0.);
+      float sheen=pow(1.-clamp(dot(n,towards),0.,1.),4.);
+      vec3 r=reflect(-towards,n);
+      r.xz+=(grain.rg-.9)*.13;
+      vec3 reflected=mix(textureCube(panorama,r,2.).rgb,horizon(),.33);
+      float wet=.28+.70*smoothstep(.72,.98,grain.r);
+      color=mix(color*(tag==11 ? .90 : .56),reflected,wet*(.07+.63*sheen));
+    }
+    #endif
     if(world.y<4.&&abs(world.x)<191.&&abs(world.z)<191.){
       float occlusion=texture2D(contact,world.xz*vec2(1.,-1.)/384.+.5).r;
       color*=1.-.55*occlusion*(1.-smoothstep(0.,3.8,world.y));
@@ -175,6 +212,9 @@ function plants(buffer,uniforms){
     float fade=smoothstep(0.,.65,h);
     vec3 color=c.rgb*vec3(.94,1.05,1.06)*(.93+.24*tint)*(.66+.39*fade);
     color=mix(color,vec3(dot(color,vec3(.3,.5,.2))),.14);
+    #ifdef RAIN
+    color=mix(color,vec3(dot(color,vec3(.3,.5,.2))),.17)*vec3(.66,.78,.85);
+    #endif
     color*=mix(vec3(1.),vec3(1.02,.86,.75),dusk);
     gl_FragColor=vec4(air(color,length(cameraPosition-world)),1.);
   }`;
@@ -214,8 +254,7 @@ export async function build(renderer){
   const garden=plants(planting,uniforms);
   scene.add(backdrop,building,grounds,garden);
   const depth=new T.MeshBasicMaterial({side:T.DoubleSide});
-  function light(dusk) {
-    uniforms.dusk.value=dusk?1:0;
+  function shadows(dusk){
     const sun=uniforms.sunlight.value.set(-1,dusk ? .31 : .95,dusk ? .42 : .68).normalize();
     lightCam.position.copy(sun).multiplyScalar(330);
     lightCam.lookAt(0,0,0);
@@ -230,13 +269,26 @@ export async function build(renderer){
     building.material=grounds.material=surfaceMaterial;
     backdrop.visible=true;
     uniforms.shade.value=sunTarget.depthTexture;
+  }
+  function light(mode) {
+    const dusk=mode==='golden', rain=mode==='rain';
+    // Compile the wet finishes only when requested. Dry modes retain the
+    // original shaders and incur no per-frame rain work.
+    for(const material of [backdrop.material,surfaceMaterial,garden.material]){
+      if(Boolean(material.defines.RAIN)===rain)continue;
+      if(rain)material.defines.RAIN=true;
+      else delete material.defines.RAIN;
+      material.needsUpdate=true;
+    }
+    uniforms.dusk.value=dusk?1:0;
+    if(!rain)shadows(dusk);
     uniforms.panorama.value=null;
     building.visible=false;
     probe.update(renderer,scene);
     building.visible=true;
     uniforms.panorama.value=cube.texture;
   }
-  light(false);
+  light('daylight');
   function preview(on){
     for(const obj of [building,grounds])obj.geometry.setIndex(on ? obj.geometry.preview : null);
   }

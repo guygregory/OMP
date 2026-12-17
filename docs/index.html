@@ -7,7 +7,7 @@
   <meta name="description" content="Explore an independent, interactive 3D model of One Microsoft Place in Leopardstown, Dublin.">
   <title>One Microsoft Place • Campus explorer</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <link rel="preload" href="./assets/wicklow-air.mp3" as="fetch" crossorigin fetchpriority="low">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -15,7 +15,9 @@
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 11v5m0-9v.4" stroke-width="2.2"/></symbol>
+  <symbol id="octocat" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></symbol>
   <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v2.5m0 17V23M1 12h2.5m17 0H23M4.2 4.2 6 6m12 12 1.8 1.8m-15.6 0L6 18M18 6l1.8-1.8"/></symbol>
+  <symbol id="rain" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 .8-7.9 6.4 6.4 0 0 1 12.1 1.4A3.5 3.5 0 0 1 19 14H5ZM8 17l-1.5 3M13 17l-2 4.5M18 17l-1.5 3"/></symbol>
   <symbol id="sunset" viewBox="0 0 24 24"><path d="M3 17h18M6 21h12m-12-8a6 6 0 0 1 12 0M12 1v2.5m-8 1L6 7m14-2.5L18 7M1 13h2m18 0h2"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
@@ -43,10 +45,15 @@
     <p><svg><use href="#pin"/></svg>Leopardstown, Dublin</p></div></div>
     <div class="actions">
       <div id="lighting" class="live">
-        <button id="mode" class="glass pill" aria-label="Lighting" aria-expanded="false" aria-controls="options"><svg><use href="#sun"/></svg><span>Daylight</span><svg class="small"><use href="#down"/></svg></button>
-        <div id="options" class="glass" hidden><button data-light="0" aria-pressed="true"><svg><use href="#sun"/></svg>Daylight</button><button data-light="1" aria-pressed="false"><svg><use href="#sunset"/></svg>Golden hour</button></div>
+        <button id="mode" class="glass pill" aria-label="Lighting and weather, Daylight" aria-expanded="false" aria-controls="options"><svg><use href="#sun"/></svg><span>Daylight</span><svg class="small"><use href="#down"/></svg></button>
+        <div id="options" class="glass" hidden>
+          <button data-light="daylight" aria-pressed="true"><svg><use href="#sun"/></svg>Daylight</button>
+          <button data-light="rain" aria-pressed="false"><svg><use href="#rain"/></svg>Rain</button>
+          <button data-light="golden" aria-pressed="false"><svg><use href="#sunset"/></svg>Golden Hour</button>
+        </div>
       </div>
       <button class="glass" id="about" aria-label="About and controls" title="About and controls"><svg><use href="#info"/></svg></button>
+      <a class="glass" id="github" href="https://github.com/guygregory/OMP" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub (opens in a new tab)" title="View on GitHub"><svg aria-hidden="true"><use href="#octocat"/></svg></a>
       <button class="glass" id="overlays" aria-label="Hide overlays" title="Hide overlays" aria-pressed="false"><svg><use href="#eye"/></svg></button>
       <button class="glass" id="full" aria-label="Enter fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
     </div>
@@ -83,9 +90,9 @@
   <p>Use the speaker button to enable or mute <em>Wicklow Air</em>. If your browser blocks autoplay, tap once to join the music at the current shot.</p>
   <p>Move the pointer or tap in the bottom quarter to reveal the controls. The eye button keeps only the eye and fullscreen buttons visible. Select it again to restore the controls.</p>
   <dl><dt>Orbit</dt><dd>Drag or use the arrow keys</dd><dt>Zoom</dt><dd>Scroll, pinch or press + / −</dd><dt>Move</dt><dd>Right-drag or drag with two fingers</dd><dt>Change view</dt><dd>Select a thumbnail or use keys 1–6</dd><dt>Reset</dt><dd>Press Home</dd></dl>
-  <p>Use the compass to face north, change the sun from the lighting menu or save the current view with the camera button.</p>
+  <p>Use the compass to face north, choose Daylight, Rain or Golden Hour from the lighting menu, or save the current view with the camera button.</p>
   <div class="links"><a href="./credits.txt" target="_blank" rel="noopener">Sources &amp; credits ↗</a><a href="./vendor/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js ↗</a></div>
   <small>Map data © OpenStreetMap contributors. Microsoft and its logo are trademarks of the Microsoft group of companies. This independent visualisation is unaffiliated with Microsoft.</small>
 </dialog>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=7"></script>
 </body></html>
