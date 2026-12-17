@@ -2,7 +2,8 @@ import * as T from 'three';
 
 // Each surface has a shared finish and three world-space positions in Blender metres.
 async function data(name) {
-  const response = await fetch('./assets/' + name + '.bin.gzdata');
+  const revision = name==='campus' ? '?v=9' : '';
+  const response = await fetch('./assets/' + name + '.bin.gzdata' + revision);
   if (!response.ok) throw new Error('Unable to load '+name);
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
@@ -25,14 +26,15 @@ function geometry(buffer) {
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.BufferAttribute(position,3));
   geo.setAttribute('finish',new T.BufferAttribute(color,4,true));
-  // Retain the full mesh for still views. The index omits tiny faces during software rendering.
+  // Mobile and software playback skip tiny faces. Keep the entire raised
+  // signage, including both the unlit fronts (9) and shaded geometry (12).
   const large=[];
   for(let i=0;i<position.length;i+=9) {
     const ax=position[i+3]-position[i],ay=position[i+4]-position[i+1],az=position[i+5]-position[i+2];
     const bx=position[i+6]-position[i],by=position[i+7]-position[i+1],bz=position[i+8]-position[i+2];
     const area2=(ay*bz-az*by)**2+(az*bx-ax*bz)**2+(ax*by-ay*bx)**2;
     const paint=color[i/3*4+3];
-    if(area2>.008 || paint===9 || paint===1 || paint===11)large.push(i/3,i/3+1,i/3+2);
+    if(area2>.008 || paint===9 || paint===12 || paint===1 || paint===11)large.push(i/3,i/3+1,i/3+2);
   }
   geo.preview=new T.Uint32BufferAttribute(large,1);
   geo.computeBoundingSphere();
