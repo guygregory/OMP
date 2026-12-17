@@ -1,9 +1,8 @@
-import * as T from 'three';
-import {OrbitControls} from './vendor/OrbitControls.js';
-import {build} from './scene.js?v=9';
-import {rainfall} from './rain.js?v=8';
-import {soundtrack} from './soundtrack.js';
-
+import * as T from './vendor/three.module.min.js';
+import {OrbitControls} from './vendor/OrbitControls.js?v=10';
+import {build} from './scene.js?v=10';
+const startup=window.viewerStartup;
+const {signal,fallback}=startup;
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'), poster=$('#poster'), nav=$('nav');
 const icon=(button,id)=>$(button+' use').setAttribute('href','#'+id);
@@ -12,22 +11,18 @@ const clamp=T.MathUtils.clamp;
 const tau=Math.PI*2;
 const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const vec=([x,y,z])=>new T.Vector3(x,z,-y);
+// Camera position, target and lens angle in the order of the photo buttons.
 const views=[
-  ['entrance','Entrance',[-115,34,8],[-44,16,11.9],44],
-  ['aerial','Aerial',[-147,-112,82],[0,9,10],37],
-  ['court','Courtyard',[-51.1,40.5,2.1],[-36.4,18,12.5],71],
-  ['roof','Roof garden',[96,-9,50],[30,6,20],40],
-  ['east','East wing',[168,22,32],[30,8,9],39],
-  ['garden','Woodland',[87,-96,8],[32,-22,11],40]
+  [[-115,34,8],[-44,16,11.9],44],
+  [[-147,-112,82],[0,9,10],37],
+  [[-51.1,40.5,2.1],[-36.4,18,12.5],71],
+  [[96,-9,50],[30,6,20],40],
+  [[168,22,32],[30,8,9],39],
+  [[87,-96,8],[32,-22,11],40]
 ];
 let active=0,viewer,viewSelected=false;
-for(const [i,[key,label]] of views.entries()){
-  const b=document.createElement('button');
-  b.innerHTML='<img src="./assets/'+key+'.webp" alt=""><span>'+label+'</span>';
-  b.title=label+' ('+(i+1)+')';
-  b.setAttribute('aria-pressed',String(i===0));
-  b.onclick=()=>choose(i);
-  nav.appendChild(b);
+for(const [i,button] of [...nav.children].entries()){
+  if(!signal.aborted)button.onclick=()=>choose(i);
 }
 function choose(i){
   viewSelected=true;
@@ -37,19 +32,10 @@ function choose(i){
   nav.scrollTo({left:el.offsetLeft-(nav.clientWidth-el.offsetWidth)/2,behavior:motion()?'smooth':'instant'});
   if(viewer)viewer.go(i);
   else {
-    poster.src='./assets/'+views[i][0]+'-still.webp';
-    poster.alt=views[i][1]+' view of One Microsoft Place';
+    poster.src='./assets/'+el.dataset.view+'-still.webp';
+    poster.alt=el.textContent+' view of One Microsoft Place';
   }
 }
-function fallback(error){
-  if(error) console.warn('Using still views',error);
-  viewer=null;
-  document.body.className='fallback';
-  $('#loading').hidden=true;
-  $('#fallback').hidden=false;
-  choose(active);
-}
-$('#retry').onclick=()=>location.reload();
 $('#about').onclick=()=>{viewer?.pause();$('#guide').showModal();};
 $('#dismiss').onclick=()=>$('#guide').close();
 $('#guide').onclick=e=>{if(e.target===$('#guide') && !e.target.matches(':hover'))e.target.close();};
@@ -72,7 +58,7 @@ function menu(show){
 const panel=$('#viewer'), overlays=$('#overlays');
 const actions=$('.actions'), tools=$('.tools'), options=$('#options'), playback=$('.playback'), media=$('.media');
 function showUI(state){
-  if(panel.dataset.ui===state)return;
+  if(signal.aborted || panel.dataset.ui===state)return;
   if(state!=='actions' && state!=='all')menu(false);
   panel.dataset.ui=state;
 }
@@ -123,6 +109,7 @@ document.addEventListener('keydown',e=>{
 $('#mode').onclick=()=>menu($('#options').hidden);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lighting')) menu(false);});
 document.addEventListener('keydown',e=>{
+  if(signal.aborted)return;
   if(e.key==='Escape')menu(false);
   if(e.altKey||e.metaKey||e.ctrlKey||$('#guide').open)return;
   if(/^[1-6]$/.test(e.key))choose(Number(e.key)-1);
@@ -154,6 +141,8 @@ function filmCamera(track,seconds,camera,target){
 }
 
 async function start(){
+  startup.stage='initialising WebGL';
+  canvas.addEventListener('webglcontextlost',()=>fallback('Graphics context lost'));
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   const gl=renderer.getContext();
   const dbg=gl.getExtension('WEBGL_debug_renderer_info');
@@ -161,17 +150,29 @@ async function start(){
   const limited=software||innerWidth<800||navigator.deviceMemory<4;
   renderer.lowPower=software;
   const camera=new T.PerspectiveCamera(45,innerWidth/innerHeight,.48,1800);
-  camera.position.copy(vec(views[active][2]));
+  camera.position.copy(vec(views[active][0]));
   const controls=new OrbitControls(camera,canvas);
+  signal.addEventListener('abort',()=>{
+    controls.dispose();
+    renderer.dispose();
+  });
   controls.minPolarAngle=.045;controls.maxPolarAngle=1.99;
   controls.minDistance=7;controls.maxDistance=275;controls.rotateSpeed=.55;
   controls.panSpeed=.7;controls.zoomSpeed=1.12;
   controls.enabled=false;
   let flight=null, orbit=false, raf=0, previous=0, busy=false, idleTimer, resized=true;
-  let lastQuality=null, fov=44;
+  let lastQuality=null, fov=44, firstFrame=true;
   const cinema=$('#cinematic');
   let film=null, rain=null;
-  const cameraData=fetch('./assets/cameras.json').then(response=>{
+  startup.stage='loading camera and scene assets';
+  let rainfall, music;
+  const rainButton=$('[data-light=rain]');
+  rainButton.hidden=true;
+  import('./rain.js?v=10').then(module=>{
+    rainfall=module.rainfall;
+    rainButton.hidden=false;
+  }).catch(error=>console.warn('Rain unavailable',error));
+  const cameraData=fetch('./assets/cameras.json',{signal}).then(response=>{
     if(!response.ok)throw new Error('Camera data unavailable');
     return response.json();
   }).catch(error=>{
@@ -179,13 +180,19 @@ async function start(){
     cinema.hidden=true;
     return null;
   });
-  const [site,track]=await Promise.all([build(renderer),cameraData]);
+  const [site,track]=await Promise.all([build(renderer,signal),cameraData]);
+  if(signal.aborted)return;
+  startup.stage='drawing the first frame';
   cinema.disabled=!track;
-  const music=track && soundtrack($('#sound'),()=>film,track.length/track.fps);
+  if(track)import('./soundtrack.js?v=10').then(({soundtrack})=>{
+    if(signal.aborted)return;
+    music=soundtrack($('#sound'),()=>film,track.length/track.fps);
+    music?.sync();
+  }).catch(error=>console.warn('Music unavailable',error));
   const target=controls.target, position=camera.position;
   const temp=new T.Vector3(), polar=new T.Spherical();
   const polarNow=()=>new T.Spherical().setFromVector3(position.clone().sub(target));
-  const preset=i=>({target:vec(views[i][3]),polar:new T.Spherical().setFromVector3(vec(views[i][2]).sub(vec(views[i][3]))),fov:views[i][4]});
+  const preset=i=>({target:vec(views[i][1]),polar:new T.Spherical().setFromVector3(vec(views[i][0]).sub(vec(views[i][1]))),fov:views[i][2]});
   const footprint=[[-63.67,6.2],[-56.09,-17.21],[-33.22,-9.81],[55.49,-46.45],[65.04,-23.43],[54.12,-18.91],[69.72,19.31],[84.28,19.31],[84.28,43.9],[9.65,43.9],[-27.43,59.23],[-36.73,36.36],[-25.83,31.92],[-32.35,16.34]];
   // Sweep from the current camera away from the focus point until it clears the shell.
   function inside(x,y){
@@ -233,14 +240,18 @@ async function start(){
     }
     $('#needle').style.transform='rotate('+(Math.atan2(position.x-target.x,position.z-target.z))+'rad)';
     renderer.render(site.scene,camera);
+    if(firstFrame){
+      firstFrame=false;
+      requestAnimationFrame(startup.ready);
+    }
     rain?.sync(motion() && (!film || film.playing),fast);
   }
-  function ask(){if(!raf)raf=requestAnimationFrame(tick);}
+  function ask(){if(!signal.aborted && !raf)raf=requestAnimationFrame(tick);}
   function tick(now){
     raf=0;
     const delta=Math.min(.3,(now-previous)/1000);previous=now;
     if(film?.playing){
-      film.seconds=music.seconds(film,now);
+      film.seconds=music ? music.seconds(film,now) : Math.max(0,(now-film.start)/1000);
     }else if(flight){
       const f=flight;
       const t=clamp((now-f.start)/f.duration,0,1);
@@ -256,7 +267,12 @@ async function start(){
       const p=polarNow();p.theta-=delta*.104;
       position.setFromSpherical(p).add(target);
     }
-    draw(Boolean(flight||orbit||busy||film?.playing));
+    try{
+      draw(Boolean(flight||orbit||busy||film?.playing));
+    }catch(error){
+      fallback(error);
+      return;
+    }
     if(flight||orbit||film?.playing)ask();
   }
   function hideTip(){ $('#tip').style.opacity=0; }
@@ -270,7 +286,7 @@ async function start(){
     $('#cinematic span').textContent=label;
   }
   function pause(){
-    if(film){film=null;music.leave();cinemaButton();ask();}
+    if(film){film=null;music?.leave();cinemaButton();ask();}
     orbit=false;
     $('#auto').setAttribute('aria-pressed','false');
     icon('#auto','play');$('#auto span').textContent='Auto orbit';
@@ -330,7 +346,7 @@ async function start(){
       film.start=performance.now()-film.seconds*1000;
       autoUI('quiet');hideTip();
     }
-    music.sync();
+    music?.sync();
     cinemaButton();ask();
   }
   cinema.onclick=()=>{music?.unlock();toggleCinematic();};
@@ -363,27 +379,28 @@ async function start(){
     image.toBlob(blob=>{
       if(!blob)return;
       const link=document.createElement('a');link.href=URL.createObjectURL(blob);
-      link.download='One-Microsoft-Place-'+views[active][0]+'.png';
+      link.download='One-Microsoft-Place-'+nav.children[active].dataset.view+'.png';
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
     });
   };
   controls.addEventListener('start',()=>{
     // Let the first tap unlock sound. A drag still takes over on change.
-    if(!film?.playing || !music.needsGesture())manual();
+    if(!film?.playing || !music?.needsGesture())manual();
   });
   controls.addEventListener('change',manual);
   controls.enabled=true;
   window.addEventListener('resize',()=>{resized=true;ask();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!film)pause();});
-  canvas.addEventListener('webglcontextlost',()=>{rain?.dispose();controls.dispose();pause();cancelAnimationFrame(raf);fallback();});
-  const first=preset(active);fov=first.fov;target.copy(first.target);position.copy(vec(views[active][2]));
+  signal.addEventListener('abort',()=>{
+    viewer=null;
+    rain?.dispose();
+    pause();
+    cancelAnimationFrame(raf);
+  });
+  const first=preset(active);fov=first.fov;target.copy(first.target);position.copy(vec(views[active][0]));
   // A viewpoint picked while the scene was downloading takes priority.
   if(track && !viewSelected && !$('#guide').open)toggleCinematic();
   else draw();
   viewer={go,keys,pause};
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    $('#loading').hidden=true;
-    document.body.className='ready';
-  }));
 }
-start().catch(fallback);
+if(!signal.aborted)start().catch(fallback);

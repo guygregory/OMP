@@ -1,4 +1,4 @@
-import {Vector3,Vector4} from 'three';
+import {Vector3,Vector4} from './vendor/three.module.min.js';
 
 // Project a small volume of near-camera rain onto its own transparent layer.
 // When the camera rests, only these drops need to be redrawn.

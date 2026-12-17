@@ -1,9 +1,9 @@
-import * as T from 'three';
+import * as T from './vendor/three.module.min.js';
 
 // Each surface has a shared finish and three world-space positions in Blender metres.
-async function data(name) {
+async function data(name,signal) {
   const revision = name==='campus' ? '?v=9' : '';
-  const response = await fetch('./assets/' + name + '.bin.gzdata' + revision);
+  const response = await fetch('./assets/' + name + '.bin.gzdata' + revision,{signal});
   if (!response.ok) throw new Error('Unable to load '+name);
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
@@ -225,12 +225,13 @@ function plants(buffer,uniforms){
   return mesh;
 }
 
-export async function build(renderer){
+export async function build(renderer,signal){
   const scene=new T.Scene(), loader=new T.TextureLoader();
   const [office,site,planting,sky,surface,leaves,contact]=await Promise.all([
-    ...['campus','grounds','garden'].map(data),
+    ...['campus','grounds','garden'].map(name=>data(name,signal)),
     ...['daylight','surfaces','foliage','contact'].map(x=>loader.loadAsync('./assets/'+x+'.webp'))
   ]);
+  if(signal.aborted)return;
   sky.wrapS=T.RepeatWrapping;
   surface.anisotropy=4;
   const lightCam=new T.OrthographicCamera(-164,164,164,-164,1,680);

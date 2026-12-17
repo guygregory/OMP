@@ -7,9 +7,8 @@
   <meta name="description" content="Explore an independent, interactive 3D model of One Microsoft Place in Leopardstown, Dublin.">
   <title>One Microsoft Place • Campus explorer</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=10">
   <link rel="preload" href="./assets/wicklow-air.mp3" as="fetch" crossorigin fetchpriority="low">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="loading">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -63,8 +62,8 @@
     <div class="zooms glass"><button id="near" title="Zoom in (+)" aria-label="Zoom in"><svg><use href="#plus"/></svg></button><button id="far" title="Zoom out (−)" aria-label="Zoom out"><svg><use href="#minus"/></svg></button></div>
     <button class="glass" id="home" title="Reset view (Home)" aria-label="Reset view"><svg><use href="#reset"/></svg></button>
   </aside>
-  <div id="loading" role="status"><i></i>Loading 3D model</div>
-  <div id="fallback" hidden>Photo views · 3D unavailable <button id="retry">Retry</button></div>
+  <div id="loading" role="status"><i></i><span>Loading 3D model</span><button hidden id="photos">View photographs</button></div>
+  <div id="fallback" hidden>Photo views · 3D unavailable <button id="retry">Retry 3D</button></div>
   <footer>
     <div class="playback live">
       <button class="glass pill" id="cinematic" aria-label="Cinematic" title="Cinematic" aria-pressed="false" disabled><svg><use href="#film"/></svg><span>Cinematic</span></button>
@@ -72,7 +71,14 @@
     </div>
     <div class="bookmarks">
       <div id="tip" class="live"><svg><use href="#mouse"/></svg><span>Drag to orbit</span><i></i><span id="zoomTip">Scroll to zoom</span></div>
-      <nav aria-label="Camera views"></nav>
+      <nav aria-label="Camera views">
+        <button data-view="entrance" title="Entrance (1)" aria-pressed="true"><img src="./assets/entrance.webp" alt=""><span>Entrance</span></button>
+        <button data-view="aerial" title="Aerial (2)" aria-pressed="false"><img src="./assets/aerial.webp" alt=""><span>Aerial</span></button>
+        <button data-view="court" title="Courtyard (3)" aria-pressed="false"><img src="./assets/court.webp" alt=""><span>Courtyard</span></button>
+        <button data-view="roof" title="Roof garden (4)" aria-pressed="false"><img src="./assets/roof.webp" alt=""><span>Roof garden</span></button>
+        <button data-view="east" title="East wing (5)" aria-pressed="false"><img src="./assets/east.webp" alt=""><span>East wing</span></button>
+        <button data-view="garden" title="Woodland (6)" aria-pressed="false"><img src="./assets/garden.webp" alt=""><span>Woodland</span></button>
+      </nav>
     </div>
     <div class="media live">
       <button class="glass" id="sound" hidden aria-label="Enable music" title="Enable music"><svg><use href="#silent"/></svg></button>
@@ -94,5 +100,69 @@
   <div class="links"><a href="./credits.txt" target="_blank" rel="noopener">Sources &amp; credits ↗</a><a href="./vendor/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js ↗</a></div>
   <small>Map data © OpenStreetMap contributors. Microsoft and its logo are trademarks of the Microsoft group of companies. This independent visualisation is unaffiliated with Microsoft.</small>
 </dialog>
-<script type="module" src="app.js?v=9"></script>
+<!-- Recovery must work even when the browser cannot load the module graph. -->
+<script>
+(function(){
+  var loading=document.getElementById('loading'), photos=document.getElementById('photos');
+  var nav=document.querySelector('nav'), poster=document.getElementById('poster');
+  var controller=window.AbortController && new AbortController();
+  var slow=setTimeout(function(){
+    loading.querySelector('span').textContent='Still loading…';
+    photos.hidden=false;
+  },10000);
+  var deadline=setTimeout(function(){ fallback('30 second timeout'); },30000);
+  function finish(){
+    clearTimeout(slow);
+    clearTimeout(deadline);
+    loading.hidden=true;
+  }
+  function showPhoto(button){
+    var selected=nav.querySelector('[aria-pressed="true"]');
+    if(selected)selected.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-pressed','true');
+    poster.src='./assets/'+button.dataset.view+'-still.webp';
+    poster.alt=button.textContent+' view of One Microsoft Place';
+  }
+  function fallback(reason){
+    if(document.body.className==='fallback')return;
+    console.warn('Using photographs during '+startup.stage,reason);
+    finish();
+    document.body.className='fallback';
+    document.getElementById('viewer').removeAttribute('data-ui');
+    document.getElementById('fallback').hidden=false;
+    if(controller)controller.abort();
+    for(var i=0;i<nav.children.length;i++){
+      nav.children[i].onclick=function(){showPhoto(this);};
+    }
+    document.addEventListener('keydown',function(event){
+      if(!event.ctrlKey && !event.metaKey && !event.altKey && /^[1-6]$/.test(event.key)){
+        nav.children[Number(event.key)-1].click();
+      }
+    });
+    showPhoto(nav.querySelector('[aria-pressed="true"]') || nav.children[0]);
+  }
+  var startup=window.viewerStartup={
+    stage:'browser checks',signal:controller && controller.signal,fallback:fallback,
+    ready:function(){
+      if(document.body.className!=='loading')return;
+      finish();
+      document.body.className='ready';
+      startup.stage='3D playback';
+    }
+  };
+  document.getElementById('retry').onclick=function(){location.reload();};
+  photos.onclick=function(){fallback('Photographs selected');};
+  var script=document.createElement('script');
+  if(!('noModule' in script) || !controller || !window.WebGL2RenderingContext ||
+     !window.DecompressionStream || !window.fetch){
+    fallback('Required browser features unavailable');
+    return;
+  }
+  startup.stage='loading 3D scripts';
+  script.type='module';
+  script.src='./app.js?v=10';
+  script.onerror=function(){fallback('Viewer script failed to load');};
+  document.body.appendChild(script);
+})();
+</script>
 </body></html>

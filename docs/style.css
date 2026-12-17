@@ -65,6 +65,8 @@ nav button[aria-pressed=true] img{box-shadow:0 0 0 2px #172939,0 0 0 4px white;f
 #loading,#fallback{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:13px 20px;display:flex;gap:12px;align-items:center;white-space:nowrap;border-radius:26px;font-size:15px}
 #loading i{width:17px;height:17px;border-radius:50%;border:2px solid #fff4;border-top-color:white;animation:rotate 1s linear infinite}
 #fallback{top:auto;bottom:calc(var(--bottom) + 122px);font-size:13px;padding:4px 14px}
+.fallback .actions button,.fallback canvas{display:none}
+#photos{text-decoration:underline;height:32px;font-size:14px}
 #retry{text-decoration:underline;height:30px}
 @keyframes rotate{to{transform:rotate(360deg)}}
 dialog{max-width:min(446px,94vw);max-height:88dvh;overscroll-behavior:contain;color:#162739;background:#f8fafc;padding:30px 32px;border:0;border-radius:22px;box-shadow:0 16px 70px #08162f44}
@@ -105,7 +107,7 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
   .playback,.media{position:absolute;bottom:89px;z-index:1}
   .media{right:0}
   .tools{top:46%}
-  #fallback{bottom:calc(var(--bottom) + 79px)}
+  #fallback{bottom:calc(var(--bottom) + 98px)}
 }
 @media(max-width:400px){
   :root{--space:12px;--button:37px}
@@ -131,7 +133,7 @@ body{height:100dvh}
 #viewer[data-ui]:not([data-ui="all"]) :is(.edges,.identity,footer,#fallback),
 #viewer:is([data-ui="quiet"],[data-ui="tools"]) .actions,
 #viewer:is([data-ui="quiet"],[data-ui="actions"],[data-ui="minimal"]) .tools,
-#viewer[data-ui="minimal"] :is(#lighting,#about,#github,#loading){
+#viewer[data-ui="minimal"] :is(#lighting,#about,#github){
   visibility:hidden;
 }
 #viewer[data-ui="minimal"] .actions{pointer-events:none}
