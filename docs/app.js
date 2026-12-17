@@ -63,6 +63,59 @@ function menu(show){
   $('#options').hidden=!show;
   $('#mode').setAttribute('aria-expanded',String(show));
 }
+
+// Automatic hiding is temporary. The eye button locks the two-button layout
+// until it is pressed again, even if the pointer returns to the bottom edge.
+const panel=$('#viewer'), overlays=$('#overlays');
+const actions=$('.actions'), tools=$('.tools'), options=$('#options');
+function showUI(state){
+  if(panel.dataset.ui===state)return;
+  if(state!=='actions' && state!=='all')menu(false);
+  panel.dataset.ui=state;
+}
+function autoUI(state){
+  if(panel.dataset.ui!=='minimal' && !$('#guide').open)showUI(state);
+}
+overlays.onclick=()=>{
+  const minimal=panel.dataset.ui!=='minimal';
+  showUI(minimal?'minimal':'all');
+  icon('#overlays',minimal?'eye-off':'eye');
+  overlays.setAttribute('aria-pressed',String(minimal));
+  overlays.title=minimal?'Show overlays':'Hide overlays';
+  overlays.setAttribute('aria-label',overlays.title);
+};
+function over(element,e){
+  const r=element.getBoundingClientRect();
+  return r.width>0 && e.clientX>=r.left && e.clientX<=r.right &&
+    e.clientY>=r.top-5 && e.clientY<=r.bottom+5;
+}
+function followPointer(e){
+  if(panel.dataset.ui==='minimal' || $('#guide').open)return;
+  if(e.clientY>=innerHeight*.75)return showUI('all');
+  // Allow direct access to the controls above the reveal zone. Never
+  // intercept a camera drag or reveal the whole interface on hover.
+  if(!e.buttons){
+    if(over(actions,e)||(!options.hidden&&over(options,e)))return showUI('actions');
+    if(over(tools,e))return showUI('tools');
+  }
+  showUI('quiet');
+}
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse')followPointer(e);
+});
+document.documentElement.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='mouse')autoUI('quiet');
+});
+panel.addEventListener('pointerdown',e=>{
+  if(e.target!==canvas || panel.dataset.ui==='minimal')return;
+  const reveal=e.clientY>=innerHeight*.75;
+  // A tap to recover the pause button should not itself interrupt the orbit.
+  if(reveal && panel.dataset.ui && panel.dataset.ui!=='all')e.stopPropagation();
+  showUI(reveal?'all':'quiet');
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab')autoUI('all');
+});
 $('#mode').onclick=()=>menu($('#options').hidden);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lighting')) menu(false);});
 document.addEventListener('keydown',e=>{
@@ -203,6 +256,7 @@ async function start(){
   };
   $('#auto').onclick=()=>{
     if(orbit){flight=null;pause();ask();return;}
+    autoUI('quiet');
     hideTip();orbit=true;$('#auto').setAttribute('aria-pressed','true');
     icon('#auto','pause');$('#auto span').textContent='Pause';
     const p=polarNow();

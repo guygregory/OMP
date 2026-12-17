@@ -122,3 +122,23 @@ small{display:block;padding-top:15px;border-top:1px solid #d5dce3;color:#526373;
 body{height:100dvh}
 @media (max-width:740px) and (orientation:portrait){.tools{top:55%}}
 #tip{filter:drop-shadow(0 1px 3px #051120);font-weight:700}
+
+/* Preserve the positions of hidden controls without leaving invisible hit targets. */
+#viewer[data-ui]:not([data-ui="all"]) :is(.edges,.identity,footer,#fallback),
+#viewer:is([data-ui="quiet"],[data-ui="tools"]) .actions,
+#viewer:is([data-ui="quiet"],[data-ui="actions"],[data-ui="minimal"]) .tools,
+#viewer[data-ui="minimal"] :is(#lighting,#about,#loading){
+  visibility:hidden;
+}
+#viewer[data-ui="minimal"] .actions{pointer-events:none}
+#viewer[data-ui="minimal"] :is(#overlays,#full){pointer-events:auto}
+#guide h3+p{margin-top:8px}
+@media(max-width:425px){
+  .actions{gap:4px}
+  .actions>button,#mode{min-width:34px;height:34px}
+}
+@media(max-width:374px){
+  .identity img{display:none}
+  h1{font-size:15px}
+  .identity p{font-size:11px}
+}
