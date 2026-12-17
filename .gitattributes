@@ -1,0 +1,4 @@
+OneMicrosoftPlace/** -text
+OneMicrosoftPlace/*.blend filter=lfs diff=lfs merge=lfs -text
+OneMicrosoftPlace/Assets/Environment/*.hdr filter=lfs diff=lfs merge=lfs -text
+OneMicrosoftPlace/*.pdf binary

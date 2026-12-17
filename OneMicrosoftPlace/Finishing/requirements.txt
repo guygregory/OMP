@@ -1,0 +1,4 @@
+# Tested with Python 3.12. FFmpeg and ffprobe must also be available on PATH.
+numpy==2.3.5
+opencv-python-headless==5.1.0.95
+Pillow==13.0.0

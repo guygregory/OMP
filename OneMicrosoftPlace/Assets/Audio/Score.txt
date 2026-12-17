@@ -1,0 +1,17 @@
+ONE MICROSOFT PLACE    /    ORIGINAL SCORE
+
+The film uses the second of four instrumental takes generated in a single session with ElevenLabs Music v2.5. The original MP3 files are in Originals. Use Soundtrack.wav to line up the finished music with the camera edit. The first sample belongs at frame 1.
+
+The mix uses gentle low-frequency filtering, two small EQ adjustments, stereo-linked peak control and a shaped tail. It runs for exactly 45 seconds, or 2,160,000 samples per channel at 48 kHz. The delivered stereo WAV uses 24-bit PCM with dither. The measured integrated loudness is about −15.5 LUFS and the maximum true peak is about −1.5 dBTP. The source is a compressed generation, so the master preserves the processed output at 24 bits.
+
+The brief below records the creative direction sent to the music model. The performance and its phrasing vary by take. Please check the terms attached to the ElevenLabs subscription for your intended use.
+
+MUSIC BRIEF
+
+Original 45-second instrumental underscore for an elegant architectural film in Dublin on a clear summer afternoon. Intimate, contemporary, luminous. A single memorable three-note motif played softly on close-miked felt piano, warm small chamber strings with human bow changes, and a very quiet rounded electronic pulse with a filtered analogue bass underneath. Open D major harmony, gentle suspended ninths, 4/4 time, steady 96 BPM, 18 bars. Keep the arrangement spacious. Warm, detailed stereo production with soft dynamics and a natural room sound.
+0–7.5 seconds, a clear first piano note and a delicate unhurried motif over a breath of strings, as if emerging above the treetops.
+7.5–17.5 seconds, a restrained soft electronic pulse enters almost imperceptibly. The piano repeats with a new voicing. Low strings move beneath.
+17.5–27.5 seconds, linger on a little high piano answer, then add a gently rising viola figure. Calm confidence.
+27.5–37.5 seconds, a graceful lift in the strings, gently widening the sound, pulse still understated.
+37.5–45 seconds, the widest, warmest statement of the theme returns with high violins and cello. Settle into a beautiful final major add9 chord by second 42, then let the piano and strings ring out to a clean, complete, quiet finish. All sound naturally resolved within the duration.
+Purely instrumental. No singing, spoken voices, vocal samples, dramatic impacts, heavy drums or trailer crescendos.
