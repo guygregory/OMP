@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {build} from './scene.js';
+import {soundtrack} from './soundtrack.js';
 
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'), poster=$('#poster'), nav=$('nav');
@@ -68,7 +69,7 @@ function menu(show){
 // Automatic hiding is temporary. The eye button locks the two-button layout
 // until it is pressed again, even if the pointer returns to the bottom edge.
 const panel=$('#viewer'), overlays=$('#overlays');
-const actions=$('.actions'), tools=$('.tools'), options=$('#options'), playback=$('.playback');
+const actions=$('.actions'), tools=$('.tools'), options=$('#options'), playback=$('.playback'), media=$('.media');
 function showUI(state){
   if(panel.dataset.ui===state)return;
   if(state!=='actions' && state!=='all')menu(false);
@@ -96,7 +97,7 @@ function followPointer(e){
   // Allow direct access to the controls above the reveal zone. Never
   // intercept a camera drag or reveal the whole interface on hover.
   if(!e.buttons){
-    if(over(playback,e))return showUI('all');
+    if(over(playback,e)||over(media,e))return showUI('all');
     if(over(actions,e)||(!options.hidden&&over(options,e)))return showUI('actions');
     if(over(tools,e))return showUI('tools');
   }
@@ -179,6 +180,7 @@ async function start(){
   });
   const [site,track]=await Promise.all([build(renderer),cameraData]);
   cinema.disabled=!track;
+  const music=track && soundtrack($('#sound'),()=>film,track.length/track.fps);
   const target=controls.target, position=camera.position;
   const temp=new T.Vector3(), polar=new T.Spherical();
   const polarNow=()=>new T.Spherical().setFromVector3(position.clone().sub(target));
@@ -236,7 +238,7 @@ async function start(){
     raf=0;
     const delta=Math.min(.3,(now-previous)/1000);previous=now;
     if(film?.playing){
-      film.seconds=Math.max(0,now-film.start)/1000;
+      film.seconds=music.seconds(film,now);
     }else if(flight){
       const f=flight;
       const t=clamp((now-f.start)/f.duration,0,1);
@@ -266,7 +268,7 @@ async function start(){
     $('#cinematic span').textContent=label;
   }
   function pause(){
-    if(film){film=null;cinemaButton();ask();}
+    if(film){film=null;music.leave();cinemaButton();ask();}
     orbit=false;
     $('#auto').setAttribute('aria-pressed','false');
     icon('#auto','play');$('#auto span').textContent='Auto orbit';
@@ -326,9 +328,10 @@ async function start(){
       film.start=performance.now()-film.seconds*1000;
       autoUI('quiet');hideTip();
     }
+    music.sync();
     cinemaButton();ask();
   }
-  cinema.onclick=toggleCinematic;
+  cinema.onclick=()=>{music?.unlock();toggleCinematic();};
   $('#auto').onclick=()=>{
     if(orbit){flight=null;pause();ask();return;}
     pause();
@@ -358,7 +361,10 @@ async function start(){
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
     });
   };
-  controls.addEventListener('start',manual);
+  controls.addEventListener('start',()=>{
+    // Let the first tap unlock sound. A drag still takes over on change.
+    if(!film?.playing || !music.needsGesture())manual();
+  });
   controls.addEventListener('change',manual);
   controls.enabled=true;
   window.addEventListener('resize',()=>{resized=true;ask();});

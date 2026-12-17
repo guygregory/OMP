@@ -7,7 +7,8 @@
   <meta name="description" content="Explore an independent, interactive 3D model of One Microsoft Place in Leopardstown, Dublin.">
   <title>One Microsoft Place • Campus explorer</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="preload" href="./assets/wicklow-air.mp3" as="fetch" crossorigin fetchpriority="low">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="loading">
@@ -27,6 +28,8 @@
   <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5Z" fill="currentColor"/></symbol>
   <symbol id="film" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
   <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="mouse" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="6.5"/><path d="M12 6v4"/></symbol>
@@ -64,7 +67,10 @@
       <div id="tip" class="live"><svg><use href="#mouse"/></svg><span>Drag to orbit</span><i></i><span id="zoomTip">Scroll to zoom</span></div>
       <nav aria-label="Camera views"></nav>
     </div>
-    <button class="glass live" id="photo" aria-label="Download a snapshot" title="Download a snapshot"><svg><use href="#camera"/></svg></button>
+    <div class="media live">
+      <button class="glass" id="sound" hidden aria-label="Enable music" title="Enable music"><svg><use href="#silent"/></svg></button>
+      <button class="glass" id="photo" aria-label="Download a snapshot" title="Download a snapshot"><svg><use href="#camera"/></svg></button>
+    </div>
   </footer>
 </main>
 <dialog id="guide" aria-labelledby="heading">
@@ -74,11 +80,12 @@
   <p>An independent architectural study of Microsoft Ireland’s campus in Leopardstown, Dublin, built in Blender and adapted for Three.js. Dimensions, planting and nearby buildings are approximate.</p>
   <h3>Explore the campus</h3>
   <p>Cinematic loops the film’s eight camera moves every 45 seconds. Select Pause to hold a view, Resume to continue, or drag to take control.</p>
+  <p>Use the speaker button to enable or mute <em>Wicklow Air</em>. If your browser blocks autoplay, tap once to join the music at the current shot.</p>
   <p>Move the pointer or tap in the bottom quarter to reveal the controls. The eye button keeps only the eye and fullscreen buttons visible. Select it again to restore the controls.</p>
   <dl><dt>Orbit</dt><dd>Drag or use the arrow keys</dd><dt>Zoom</dt><dd>Scroll, pinch or press + / −</dd><dt>Move</dt><dd>Right-drag or drag with two fingers</dd><dt>Change view</dt><dd>Select a thumbnail or use keys 1–6</dd><dt>Reset</dt><dd>Press Home</dd></dl>
   <p>Use the compass to face north, change the sun from the lighting menu or save the current view with the camera button.</p>
   <div class="links"><a href="./credits.txt" target="_blank" rel="noopener">Sources &amp; credits ↗</a><a href="./vendor/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js ↗</a></div>
   <small>Map data © OpenStreetMap contributors. Microsoft and its logo are trademarks of the Microsoft group of companies. This independent visualisation is unaffiliated with Microsoft.</small>
 </dialog>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body></html>
