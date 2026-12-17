@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {build} from './scene.js?v=6';
+import {build} from './scene.js';
 import {soundtrack} from './soundtrack.js';
 
 const $=q=>document.querySelector(q);
@@ -134,11 +134,9 @@ if(navigator.maxTouchPoints)$('#zoomTip').textContent='Pinch to zoom';
 // across a camera change, including the wrap back to the first shot.
 const filmAspect=16/9;
 const nextPosition=new T.Vector3(), nextRotation=new T.Quaternion();
-function filmCamera(track,seconds,camera,target,site){
+function filmCamera(track,seconds,camera,target){
   const frame=(seconds*track.fps)%track.length;
   const shot=track.shots.find(s=>frame<s.start+s.frames.length);
-  // Only the opening flyover uses a fixed midpoint for the foreground canopy.
-  site.anchorCanopy(shot===track.shots[0] ? shot.frames[Math.floor(shot.frames.length/2)] : null);
   const local=frame-shot.start, index=Math.floor(local), blend=local-index;
   const a=shot.frames[index], b=shot.frames[index+1]??a;
   camera.position.fromArray(a).lerp(nextPosition.fromArray(b),blend);
@@ -221,11 +219,10 @@ async function start(){
       // collision limits, which would raise the low arrival-court tracking shot.
       const width=Math.min(w,h*filmAspect),height=width/filmAspect;
       renderer.setViewport((w-width)/2,(h-height)/2,width,height);
-      const opacity=filmCamera(track,film.seconds,camera,target,site);
+      const opacity=filmCamera(track,film.seconds,camera,target);
       canvas.style.opacity=film.playing?opacity:1;
       fov=camera.fov;
     }else{
-      site.anchorCanopy(null);
       renderer.setViewport(0,0,w,h);
       canvas.style.opacity='';
       camera.aspect=innerWidth/innerHeight;

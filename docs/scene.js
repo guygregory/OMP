@@ -150,21 +150,12 @@ function plants(buffer,uniforms){
   geo.setAttribute('leaf',new T.InterleavedBufferAttribute(records,4,4));
   const vertexShader=`
   attribute vec4 root,leaf;
-  uniform vec4 canopyAnchor;
   varying vec3 world;
   varying vec2 coord;
   varying float tint,h;
   void main(){
     vec3 foot=vec3(root.x,root.z,-root.y);
     vec3 view=normalize(cameraPosition-foot);
-    if(canopyAnchor.w>0.){
-      // Feather the foreground woodland in world space so the same trees
-      // stay anchored throughout the move. Keep distant planting unchanged.
-      vec3 reference=canopyAnchor.xyz-foot;
-      float weight=smoothstep(4.,6.5,leaf.x)*smoothstep(20.,40.,foot.z)
-                   *(1.-smoothstep(160.,195.,length(reference)));
-      if(weight>0.)view=normalize(mix(view,normalize(reference),canopyAnchor.w*weight));
-    }
     vec3 right=normalize(cross(vec3(0.,1.,0.),view));
     vec3 up=normalize(mix(vec3(0.,1.,0.),cross(view,right),smoothstep(.32,.99,view.y)));
     h=uv.y; tint=fract(sin(dot(root.xy,vec2(235.2,89.94)))*2323.);
@@ -207,7 +198,6 @@ export async function build(renderer){
   const probe=new T.CubeCamera(.35,1700,cube);
   probe.position.set(0,10,0);
   const uniforms={
-    canopyAnchor:{value:new T.Vector4(0,0,0,0)},
     contact:{value:contact},sky:{value:sky},surface:{value:surface},leaves:{value:leaves},dusk:{value:0},
     lightVP:{value:new T.Matrix4()},sunlight:{value:new T.Vector3()},
     texel:{value:1/size},shade:{value:null},panorama:{value:null}
@@ -224,13 +214,7 @@ export async function build(renderer){
   const garden=plants(planting,uniforms);
   scene.add(backdrop,building,grounds,garden);
   const depth=new T.MeshBasicMaterial({side:T.DoubleSide});
-  function anchorCanopy(frame){
-    const anchor=uniforms.canopyAnchor.value;
-    if(frame)anchor.set(frame[0],frame[1],frame[2],.8);
-    else anchor.w=0;
-  }
   function light(dusk) {
-    anchorCanopy(null); // Shadow and reflection passes use their own cameras.
     uniforms.dusk.value=dusk?1:0;
     const sun=uniforms.sunlight.value.set(-1,dusk ? .31 : .95,dusk ? .42 : .68).normalize();
     lightCam.position.copy(sun).multiplyScalar(330);
@@ -256,5 +240,5 @@ export async function build(renderer){
   function preview(on){
     for(const obj of [building,grounds])obj.geometry.setIndex(on ? obj.geometry.preview : null);
   }
-  return {scene,light,preview,anchorCanopy};
+  return {scene,light,preview};
 }
